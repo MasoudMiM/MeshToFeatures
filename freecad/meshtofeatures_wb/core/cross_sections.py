@@ -49,7 +49,8 @@ def profile_at(
         return None
     ring = max(polys, key=lambda p: p.area)
     if ring.interiors:
-        cavity = Polygon(ring.interiors[0])
+        cavity = max(ring.interiors, key=lambda r: Polygon(r).area)
+        cavity = Polygon(cavity)
         return ZProfile(z=z, polygon=cavity, area=float(cavity.area))
     if outer_pentagon is not None:
         diff = outer_pentagon.difference(ring)
@@ -57,6 +58,20 @@ def profile_at(
             return None
         cavity = (max(diff.geoms, key=lambda g: g.area)
                   if hasattr(diff, "geoms") else diff)
+        # Inversion guard: when the recovered "cavity" fills the whole
+        # outer outline its exterior is the part's own boundary, i.e.
+        # polygonize kept only the cavity's AIR contour (a through hole
+        # or a neighbouring recess can break the wall contour while the
+        # cavity's survives) and the difference inverted roles. The ring
+        # IS the cavity polygon then; the plate-minus-ring result never
+        # is -- using it would cut the whole top face.
+        try:
+            outer_area = float(outer_pentagon.area)
+            ext_area = float(Polygon(cavity.exterior).area)
+        except Exception:                                      # noqa: BLE001
+            return ZProfile(z=z, polygon=cavity, area=float(cavity.area))
+        if outer_area > 0.0 and ext_area >= 0.9 * outer_area:
+            return ZProfile(z=z, polygon=ring, area=float(ring.area))
         return ZProfile(z=z, polygon=cavity, area=float(cavity.area))
     return None
 

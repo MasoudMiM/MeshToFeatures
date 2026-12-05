@@ -2062,6 +2062,22 @@ def _upgrade_to_tapered_pockets(plan, report, z, x, y, origin, to2d,
                                    outer_pentagon=outer_2d)
         if floor is None or mouth is None:
             continue
+        # Sanity: a local cavity cannot fill the base outline, and the
+        # mouth must cover its own floor -- a cross-section that sampled
+        # a DIFFERENT feature (a through hole's mouth in the top face)
+        # would otherwise loft a cut over the wrong region (issue #16:
+        # a pocket rebuilt with the whole top-face outline).
+        outer_area = float(outer_2d.area)
+        if outer_area > 0.0 and (max(floor.area, mouth.area)
+                                 >= 0.9 * outer_area):
+            continue
+        try:
+            cover = (floor.polygon.intersection(mouth.polygon).area
+                     / max(floor.area, 1e-12))
+        except Exception:                                      # noqa: BLE001
+            continue
+        if cover < 0.5:
+            continue
         spread = area_spread([floor, mouth])
         if spread < spread_threshold or spread > 0.25:
             # skip both trivially-identical profiles AND geometric
