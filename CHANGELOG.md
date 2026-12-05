@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.19.1 — 2026-12-05
+
+### Fixed
+
+- **Closed pockets rebuilt with the whole top-face outline when the part
+  has a through hole (issue #16).** The taper-upgrade pass probed mesh
+  cross-sections near the cavity floor and mouth to detect lofted
+  cavities. On a tessellated mesh a through hole's mouth can break the
+  wall contour polygonization while the cavity's own contour survives;
+  the `outer minus ring` recovery then returned the whole plate with the
+  pocket as a hole, and its exterior -- the full top-face outline --
+  became the pocket's `mouth_profile`. The prismatic pocket was cut from
+  the whole top down by the pocket depth (~36% volume loss on the
+  reporter's 80x50x10 plate). `cross_sections.profile_at` now recognises
+  this inversion (a recovered "cavity" whose exterior fills the outer
+  outline means the surviving ring *was* the cavity polygon) and picks
+  the largest interior deterministically when a section has several
+  holes; `_upgrade_to_tapered_pockets` additionally refuses upgrades
+  whose floor or mouth spans the base outline or whose mouth does not
+  cover its own floor.
+
+### Verification
+
+- Headless suite: 598 passed, 1 xfailed (Python 3.10/3.11/3.12);
+  4 new tests in `test_issue16_pocket_hole.py` (2 fail pre-fix, both
+  the whole-outline profile and the spurious loft upgrade).
+- FreeCAD 1.1.4 headless repro from the issue: every row of the
+  reporter's hole-count sweep now rebuilds at -0.2% volume with pocket
+  profile 30.2 x 20.2 mm (was -36.1% with the 80 x 50 top outline).
+
 ## 0.19.0 — 2026-11-08
 
 Phase 3 (the trust report) is complete: every rebuild now ends with a
