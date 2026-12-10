@@ -3,8 +3,9 @@
 **A FreeCAD workbench that reverse-engineers STL meshes of prismatic parts
 into editable PartDesign bodies.**
 
-> **Status: 0.19.x.** The pipeline is well tested on machined-style
-> prismatic parts — see the limitations section for what it does not
+> **Status: 0.20.x.** The pipeline is well tested on machined-style
+> prismatic parts, and since 0.20 also on noisy 3D-scan meshes at the
+> recognition layer — see the limitations section for what it does not
 > attempt. Bug reports with the offending STL attached are very welcome.
 
 Point it at a triangle mesh of a plate-like machined part and it will:
