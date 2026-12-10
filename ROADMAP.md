@@ -143,7 +143,7 @@ seconds with honest coverage and sigma in the report instead of a
 (scan profile never activates on it); curved-CAD dense tessellations
 (96-section torus boss) are never mislabelled as scans.
 
-Status: implemented (v0.20.0 pending release).
+Status: implemented and released (v0.20.0).
 
 ## Quick wins (any time, small branches)
 
