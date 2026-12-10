@@ -116,10 +116,16 @@ class TestBracketCorrection:
         corrected = apply_corrections(solid, mesh,
                                       plan_corrections(plan, mesh))
         repaired, rep = repair_solid(corrected)
-        # the boolean debris was found and removed, and the result is
-        # exactly what a BRep shell needs: one watertight manifold solid
-        assert rep.components_found >= 2
-        assert rep.components_dropped >= 1
+        # the product contract (issue #7): exactly what a BRep shell
+        # needs -- one watertight manifold solid, volume intact. Whether
+        # the boolean leaves debris for repair_solid to FIND is engine-
+        # version-dependent (manifold3d 3.x left float32-round-trip
+        # slivers; 4.0 returns a clean shell directly, found=1), so the
+        # debris count itself is not pinned here -- the debris-removal
+        # path itself is pinned by the synthetic box+chunk tests above.
+        assert rep.components_found >= rep.components_dropped + 1
+        if rep.components_found >= 2:
+            assert rep.components_dropped >= 1
         assert repaired.is_watertight
         assert repaired.is_winding_consistent
         assert _nonmanifold_edges(repaired) == 0

@@ -16,6 +16,8 @@ import trimesh
 
 from .conditioning import condition_mesh
 from .fitting import FitResult, fit_best
+from .scan import (MIN_SCAN_FACES, NOISE_TRIGGER_FRACTION, SMOOTH_RESPONSE_RATIO,
+                   estimate_scan_noise, smooth_scan)
 from .segmentation import (Segment, adaptive_angle_threshold, build_segment,
                            segment_mesh, split_by_channels, split_by_curvature,
                            split_by_planes)
@@ -43,6 +45,11 @@ class ReconstructionReport:
     #: planning can project exact per-segment face footprints via
     #: ``segment.face_indices``. May be None for hand-built reports.
     mesh: "trimesh.Trimesh | None" = None
+    #: estimated per-vertex position noise sigma (mesh units) after the
+    #: scan profile's smoothing; None when no estimate was taken
+    noise_sigma: float | None = None
+    #: True when the scan profile (denoise + noise-scaled tolerances) ran
+    scan_applied: bool = False
 
     def kinds(self) -> list[str]:
         return sorted(s.kind for s in self.surfaces)
@@ -61,6 +68,7 @@ def reconstruct(
     refine: bool = True,
     max_refine_depth: int = 1,
     refine_split_max: float | None = None,
+    scan: bool | str = "auto",
     progress=None,
 ) -> ReconstructionReport:
     """Segment ``mesh`` and fit an analytic primitive to every segment.
@@ -74,13 +82,27 @@ def reconstruct(
         :func:`meshtofeatures.segmentation.segment_mesh`.
     fit_tolerance:
         RMS gate for preferring simpler models during selection. Defaults
-        to 1e-4 of the mesh bounding-box diagonal.
+        to 1e-4 of the mesh bounding-box diagonal; the scan profile raises
+        (never lowers) it to ``4 * sigma`` when it activates.
     accept_rms:
         Segments whose best fit exceeds this RMS are reported as
         ``unrecognized`` instead of being force-labelled. Defaults to 1e-2
-        of the mesh bounding-box diagonal.
+        of the mesh bounding-box diagonal; under the scan profile it
+        defaults instead to ``6 * sigma`` (no diagonal floor: that floor
+        exists to forgive chord sag, which a fine scan tessellation
+        does not have). An explicit value always wins.
     min_faces:
-        Segments with fewer faces are ignored entirely.
+        Segments with fewer faces are ignored entirely. The scan profile
+        raises this to 10: a segment under 10 faces carries no
+        overdetermined evidence about its surface when every vertex is
+        noisy.
+    scan:
+        ``"auto"`` (default) engages the scan profile -- bilateral
+        denoising plus noise-scaled tolerances from
+        :mod:`meshtofeatures.scan` -- when the mesh looks scanned (dense
+        enough, noisy above the CAD chord-sag floor, AND noise that falls
+        under smoothing); ``True`` engages it unconditionally; ``"off"``
+        never engages it, keeping the pre-scan-profile behaviour exactly.
     refine_split_max:
         Cap (radians) on the dihedral threshold used by the refinement
         split. A tangent-merged blob -- a flat plane joined to a chamfer
@@ -105,19 +127,50 @@ def reconstruct(
     _p("conditioning mesh", 0.0)
     if condition:
         mesh, _ = condition_mesh(mesh)
+    diag = float(np.linalg.norm(mesh.bounds[1] - mesh.bounds[0])) if len(mesh.vertices) else 0.0
+
+    report = ReconstructionReport()
+    scan_active = False
+    if scan != "off" and diag > 0.0:
+        _p("estimating scan noise", 0.01)
+        sigma_raw = estimate_scan_noise(mesh)
+        if (scan is True
+                or (scan == "auto"
+                    and len(mesh.faces) >= MIN_SCAN_FACES
+                    and sigma_raw >= NOISE_TRIGGER_FRACTION * diag)):
+            _p("denoising (scan profile)", 0.02)
+            denoised = smooth_scan(mesh)
+            sigma = estimate_scan_noise(denoised)
+            # smoothing-response gate: vertex noise falls fast under one
+            # bilateral iteration; chord sag from dense fine tessellation
+            # of curved surfaces (e.g. a 96-section torus boss) does not.
+            # On rejection the mesh stays as the estimator saw it.
+            if scan is True or sigma <= SMOOTH_RESPONSE_RATIO * sigma_raw:
+                mesh = denoised
+                report.noise_sigma = sigma
+                report.scan_applied = True
+                scan_active = True
+
     _p("segmenting", 0.05)
     if angle_threshold is None:
         angle_threshold = adaptive_angle_threshold(mesh)
-    diag = float(np.linalg.norm(mesh.bounds[1] - mesh.bounds[0])) if len(mesh.vertices) else 0.0
     if fit_tolerance is None:
         fit_tolerance = max(1e-4 * diag, 1e-12)
+    if scan_active:
+        # Noise-scaled tolerances (module .scan doctrine): raise (never
+        # lower) the selection tolerance, replace the chord-sag floor on
+        # acceptance -- a fine scan tessellation has none -- and refuse to
+        # fit segments too small to be overdetermined under noise.
+        fit_tolerance = max(fit_tolerance, 4.0 * sigma)
+        if accept_rms is None:
+            accept_rms = max(6.0 * sigma, 1e-9)
+        min_faces = max(min_faces, 10)
     if accept_rms is None:
         accept_rms = max(1e-2 * diag, 1e-9)
 
-    report = ReconstructionReport()
-    report.mesh = mesh
-    recognized_area = 0.0
     unrecognized_area = 0.0
+    recognized_area = 0.0
+    report.mesh = mesh
 
     # The refinement split must be TIGHTER than the feature-edge threshold:
     # a tangent-merged blob (a flat plane smoothly joined to a chamfer or

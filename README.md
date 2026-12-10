@@ -88,7 +88,9 @@ Recognized and rebuilt on the current release:
   planes, cylinders, and cones (plates, brackets, housings, fixtures),
   plus conical countersinks, conical pockets, tapered bosses, spherical
   caps (domes and sockets), and rounded ring bands (tori). Organic /
-  sculpted / scanned shapes will not reconstruct meaningfully. Full
+  sculpted shapes will not reconstruct meaningfully; scanned meshes are
+  handled at the recognition layer (see "Input mesh quality" below).
+  Full
   spheres and standalone donuts are fitted by the core but not yet
   rebuilt as features.
 - **Freeform transition geometry is carried by the correction pass.**
@@ -109,8 +111,14 @@ Recognized and rebuilt on the current release:
   shells in OCC booleans — within mesh tolerance, but worth knowing if
   you measure the result.
 - **Input mesh quality matters.** Best results on watertight,
-  single-solid, CAD-exported STLs. Noisy 3D-scan meshes are untested and
-  expected to perform poorly in this release.
+  single-solid, CAD-exported STLs. Noisy 3D-scan meshes are supported at
+  the recognition layer: the pipeline auto-detects scan noise
+  (>= 5000 faces and a measured sigma above the tessellation floor),
+  edge-preservingly denoises, and scales its tolerances to the measured
+  noise — the Print report shows the noise estimate. Feature-level
+  parametric recovery from scans is best-effort: expect the rebuild
+  warning and check the Report view. Organic / sculpted shapes without
+  analytic primitives remain out of scope.
 - **FreeCAD 1.1+** is the tested target (developed and field-tested on
   1.1.x). Older versions may work but are unverified.
 - Very large meshes (millions of faces) have not been performance-tuned.

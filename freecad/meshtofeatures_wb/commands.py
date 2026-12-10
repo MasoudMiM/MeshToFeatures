@@ -83,6 +83,11 @@ def _run(snap: bool) -> None:
             f"recognized ({', '.join(report.kinds()) or 'none'}), "
             f"{len(report.unrecognized)} unrecognized, "
             f"coverage {report.coverage:.1%} -> group '{group.Label}'\n")
+        if report.scan_applied:
+            App.Console.PrintMessage(
+                "[meshtofeatures] scan profile engaged: noise "
+                f"sigma {report.noise_sigma:.4g}, denoised, tolerances "
+                "noise-scaled\n")
 
 
 class _BaseCommand:
@@ -176,6 +181,13 @@ class RebuildBody(_BaseCommand):
                     f"{len(plan.holes)} hole op(s), {len(plan.pockets)} "
                     f"pocket(s), {len(plan.pads)} pad(s); unplanned: "
                     f"{plan.unplanned or 'none'}\n")
+                if report.scan_applied:
+                    App.Console.PrintWarning(
+                        "[meshtofeatures] scan profile engaged: noise "
+                        f"sigma {report.noise_sigma:.4g}, denoised, "
+                        "tolerances noise-scaled; parametric rebuild from "
+                        "scanned meshes is best-effort, inspect the "
+                        "feature report\n")
         except Exception as exc:  # noqa: BLE001
             import traceback
             App.Console.PrintError(f"[meshtofeatures] rebuild failed: {exc}\n"
