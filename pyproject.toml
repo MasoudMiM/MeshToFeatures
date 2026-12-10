@@ -8,16 +8,21 @@ version = "0.19.1"
 description = "Reverse-engineer analytic surfaces from triangle meshes (geometry core of a FreeCAD reverse-engineering addon)"
 license = "LGPL-2.1-or-later"
 requires-python = ">=3.10"
+# Upper bounds are next-major only: they guard users (and this CI) from
+# silently ingesting a breaking major (manifold3d 3->4 changed the
+# boolean debris behaviour behind issue #7's test). The exact deterministic
+# test set lives in ci/constraints.txt; drift inside these ranges is the
+# scheduled dependency-canary workflow's job to surface.
 dependencies = [
-    "numpy>=1.24",
-    "scipy>=1.10",
-    "trimesh>=4.0",
-    "shapely>=2.0",
-    "rtree>=1.0",  # spatial index some trimesh versions require at runtime
+    "numpy>=1.24,<3",
+    "scipy>=1.10,<2",
+    "trimesh>=4.0,<6",
+    "shapely>=2.0,<3",
+    "rtree>=1.0,<2",  # spatial index some trimesh versions require at runtime
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "manifold3d>=2.0", "mapbox-earcut>=1.0"]
+dev = ["pytest>=7.0", "manifold3d>=2.0,<5", "mapbox-earcut>=1.0,<3"]
 
 [tool.setuptools.packages.find]
 include = ["freecad*"]
