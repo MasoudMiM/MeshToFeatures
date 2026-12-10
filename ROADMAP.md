@@ -147,11 +147,15 @@ Status: implemented (v0.20.0 pending release).
 
 ## Quick wins (any time, small branches)
 
-- **One-click STEP export** of the rebuilt body (the common "I need the
-  STEP" end of the workflow).
 - **Adoption content**: a short demo video, a before/after gallery, and a
   FreeCAD forum thread. The addon pulls ~500 installs/month from the
   official index; discoverability is the current constraint.
+
+## Done quick wins
+
+- **One-click STEP export** — landed as `feature/step-export`
+  (`Export as STEP…`, design note 55): body and/or corrected shape to
+  one STEP file, with a headless-tested selection/naming/write gate.
 
 ## Deferred (with reasons)
 

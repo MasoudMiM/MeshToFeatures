@@ -29,16 +29,26 @@
   this guarantees sane RECOGNITION on scans (no stall, no impostor storm,
   honest coverage); feature-level parametric recovery from scans is
   still best-effort and the rebuild path says so. Design notes #54.
+- **One-click STEP export (`Export as STEP…`).** Select the rebuilt
+  `Rebuilt_<name>` body — and/or its mesh-accurate `*_Corrected` shape —
+  and write them to one STEP file; the save dialog prefills the document
+  folder with a safe name derived from the object label (unicode labels
+  survive, path-hostile characters cannot), and the export gate refuses
+  to call the job done unless the STEP file verifiably exists and is
+  non-empty. New top-level `export.py` keeps the selection, naming, and
+  write-gate decisions FreeCAD-free and unit-tested; design notes #55.
 
 ### Verification
 
-- Headless suite: 614 passed, 1 xfailed (Python 3.10/3.11/3.12); 16 new
+- Headless suite: 625 passed, 1 xfailed (Python 3.10/3.11/3.12); 16 new
   tests in `test_scan.py` (activation from both sides, the 9631-vs-168
-  fragment-storm contrast, estimator band 0.5..1.1 sigma, edge and
-  planarity preservation, the torus-boss false-positive guard).
+  fragment-storm contrast, the estimator band 0.5..1.1 sigma, edge and
+  planarity preservation, the torus-boss false-positive guard) and 11 in
+  `test_export.py` (STEP selection/naming/write-gate).
 - FreeCAD 1.1.4 headless: full smoke test ALL CHECKS PASSED; a scan
   (10k-face plate, 0.1%-diag noise) reconstructs in seconds with the
-  profile active, sigma 0.084 -> 0.053, 168 segments.
+  profile active, sigma 0.084 -> 0.053, 168 segments; a rebuilt body
+  exports to STEP and reads back at identical volume.
 - Clean corpus output unchanged: the profile never activates on the
   prismatic test corpus (sigma exactly 0).
 

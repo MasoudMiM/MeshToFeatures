@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- editable PartDesign BODY: filled isometric solid (left) -->
+  <g stroke="#bf360c" stroke-width="2" stroke-linejoin="round">
+    <path d="M3 24 L15 18 L23 24 L23 42 L11 48 L3 42 Z" fill="#ffb74d"/>
+    <path d="M3 24 L11 30 L11 48" fill="none"/>
+    <path d="M11 30 L23 24" fill="none"/>
+  </g>
+  <!-- arrow -->
+  <path d="M26 32 h9 l-4 -4 m4 4 l-4 4" stroke="#455a64" stroke-width="2.5" fill="none"/>
+  <!-- STEP file: page with folded corner + download tray -->
+  <g stroke="#1565c0" stroke-width="2" stroke-linejoin="round">
+    <path d="M40 16 L54 16 L58 20 L58 40 L40 40 Z" fill="#e3f2fd"/>
+    <path d="M54 16 L54 20 L58 20" fill="none"/>
+  </g>
+  <path d="M49 24 v9 m0 0 l-3.5 -3.5 m3.5 3.5 l3.5 -3.5" stroke="#1565c0" stroke-width="2" fill="none"/>
+  <path d="M40 46 h18 M40 50 h18" stroke="#1565c0" stroke-width="2"/>
+</svg>

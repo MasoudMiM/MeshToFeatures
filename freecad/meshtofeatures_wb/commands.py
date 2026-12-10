@@ -194,6 +194,57 @@ class RebuildBody(_BaseCommand):
                                    + traceback.format_exc())
 
 
+class ExportStep(_BaseCommand):
+    icon = "mtf_export_step.svg"
+    text = "Export as STEP..."
+    tooltip = ("Write the selected rebuilt Body and/or corrected shape to a "
+               "STEP file (the body keeps its parametric history in the "
+               "document; the STEP carries the shape)")
+
+    def IsActive(self):  # noqa: N802
+        from . import export
+        return bool(export.select_exportable(Gui.Selection.getSelection()))
+
+    def Activated(self):  # noqa: N802
+        try:
+            from . import export
+            objs = export.select_exportable(Gui.Selection.getSelection())
+            if not objs:
+                App.Console.PrintWarning(
+                    "[meshtofeatures] select a rebuilt body or corrected "
+                    "shape first\n")
+                return
+            if not App.GuiUp:
+                App.Console.PrintError(
+                    "[meshtofeatures] this command needs the GUI; in a "
+                    "script call export_step(objs, path) from "
+                    "meshtofeatures.export\n")
+                return
+            from PySide import QtWidgets  # FreeCAD's Qt shim
+            doc = App.ActiveDocument
+            folder = (os.path.dirname(doc.FileName)
+                      if doc is not None and doc.FileName
+                      else os.path.expanduser("~"))
+            suggested = os.path.join(folder,
+                                     export.step_filename(objs[0].Label))
+            path, _selected = QtWidgets.QFileDialog.getSaveFileName(
+                None, "Export as STEP", suggested, "STEP (*.step *.stp)")
+            if not path:
+                return
+            if not path.lower().endswith((".step", ".stp")):
+                path += ".step"
+            export.export_step(objs, path)
+            App.Console.PrintMessage(
+                "[meshtofeatures] exported "
+                + ", ".join(f"'{o.Label}'" for o in objs)
+                + f" -> {path}\n")
+        except Exception as exc:  # noqa: BLE001
+            import traceback
+            App.Console.PrintError(
+                f"[meshtofeatures] STEP export failed: {exc}\n"
+                + traceback.format_exc())
+
+
 class OpenPanel(_BaseCommand):
     icon = "mtf_panel.svg"
     text = "MeshToFeatures panel..."
@@ -220,6 +271,7 @@ COMMANDS = {
     "MeshToFeatures_ReconstructSnapped": ReconstructSnapped(),
     "MeshToFeatures_ReconstructRaw": ReconstructRaw(),
     "MeshToFeatures_RebuildBody": RebuildBody(),
+    "MeshToFeatures_ExportStep": ExportStep(),
 }
 
 
