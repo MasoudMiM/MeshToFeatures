@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Dependency drift no longer breaks PR CI.** The test matrix and the
+  FreeCAD smoke job now install an exact pinned set
+  (`ci/constraints.txt`); drift against latest is exercised on purpose
+  by a new scheduled `Dependency canary` workflow (headless + smoke
+  weekly), which is also the source for re-pinning. pyproject adds
+  next-major upper bounds only. Context: unpinned CI had silently
+  swallowed trimesh 5.2.3 + manifold3d 4.0.0 over a weekend and a
+  pre-existing over-pinned test surfaced first on an unrelated PR;
+  design notes #56.
+
 ## 0.20.0 — 2026-12-09
 
 ### Added

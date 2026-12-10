@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Scheduled dependency canary: run the headless suite against the LATEST
+# versions of every dependency (no ci/constraints.txt). This is where
+# drift surfaces as a signal, never as a red PR on somebody's feature
+# branch -- the 2026-12-10 lesson: an unpinned PR CI silently picked up
+# trimesh 5.2.3 + manifold3d 4.0.0 over a weekend, and an over-pinned
+# pre-existing test surfaced first on an unrelated pull request.
+#
+# When this goes red:
+#   1. triage the failure: a real product regression -> fix it now (it is
+#      what users on latest deps are hitting); the test over-pinned
+#      library internals -> re-specify the test's contract (cf. test_scan
+#      / test_issue7 on 2026-12-10);
+#   2. re-pin ci/constraints.txt from this run's "pip list" step output,
+#      re-verify the suite locally, open a PR.
+#
+# Scheduled failures notify the workflow author (GitHub default); the job
+# can also be started manually from the Actions tab.
+name: Dependency canary
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC
+  workflow_dispatch:
+
+jobs:
+  latest-deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install (latest in-range, no constraints)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev]
+
+      - name: Full dependency set (source for re-pinning ci/constraints.txt)
+        run: python -m pip list
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  # The FreeCAD side drifts too (the executor's behavior depends on the
+  # deps installed INTO FreeCAD's interpreter), so the smoke test runs
+  # against latest here while PR CI pins it (ci/constraints.txt set).
+  freecad-smoke-latest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache FreeCAD AppImage
+        id: cache-freecad
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/freecad/*.AppImage
+            ~/freecad/*.AppImage-SHA256.txt
+          key: freecad-1.1.4-x86_64-py311
+
+      - name: Download FreeCAD AppImage
+        if: steps.cache-freecad.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/freecad
+          cd ~/freecad
+          gh release download "1.1.4" \
+            --repo FreeCAD/FreeCAD \
+            --pattern "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage" \
+            --pattern "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage-SHA256.txt" \
+            --dir .
+          sha256sum -c "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage-SHA256.txt"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Extract FreeCAD
+        run: |
+          cd ~/freecad
+          chmod +x "FreeCAD_1.1.4-Linux-x86_64-py311.AppImage"
+          "./FreeCAD_1.1.4-Linux-x86_64-py311.AppImage" --appimage-extract
+
+      - name: Install latest core Python deps into FreeCAD's interpreter
+        run: |
+          ~/freecad/squashfs-root/AppRun python -m pip install --no-input \
+            numpy scipy trimesh shapely rtree manifold3d
+
+      - name: Run headless smoke test
+        run: |
+          set -o pipefail
+          ~/freecad/squashfs-root/AppRun freecadcmd \
+            freecad/meshtofeatures_wb/scripts/freecad_smoke_test.py \
+            | tee smoke.log
+          if ! grep -qE "ALL CHECKS PASSED|^FAILED: " smoke.log; then
+            echo "::error::smoke script did not run to completion (crashed?)"
+            exit 1
+          fi

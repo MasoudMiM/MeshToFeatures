@@ -1,0 +1,30 @@
+# Exact tested dependency set for the CI matrix. An unpinned install lets
+# drift break a green baseline silently (2026-12-10: over a weekend the
+# matrix picked up trimesh 5.2.3 + manifold3d 4.0.0 and a pre-existing
+# over-pinned test went red; one numpy leg is a RELEASE CANDIDATE today).
+# Determinism lives here; drift surfaces on purpose in the scheduled
+# dep-canary workflow (.github/workflows/dep-canary.yml). Regenerate this
+# file ONLY from a green canary run after reviewing its "pip list":
+# fix the product if drift broke it, loosen the test if the test over-
+# pinned internals, then pin the new set and re-verify the suite.
+#
+# Source: the exact set CI run 48459034757 (2026-12-10) installed green on
+# each matrix leg. numpy/scipy/shapely have no current-wheel for python
+# 3.10, so that leg resolves older -- pinned per-leg so every leg is
+# deterministic. NOTE the 3.12 numpy is a release candidate (2.6.0rc1):
+# that is what CI actually tested green, so it is pinned as-is; when 2.6.0
+# final ships the canary's next green run promotes it here.
+manifold3d==4.0.0
+mapbox-earcut==2.1.0
+pytest==9.2.0
+rtree==1.4.1
+trimesh==5.2.3
+
+numpy==2.2.6;    python_version == "3.10"
+numpy==2.4.6;    python_version == "3.11"
+numpy==2.6.0rc1; python_version == "3.12"
+scipy==1.15.3;   python_version == "3.10"
+scipy==1.17.1;   python_version == "3.11"
+scipy==1.18.1;   python_version == "3.12"
+shapely==2.1.2;  python_version == "3.10"
+shapely==2.2.0;  python_version >= "3.11"

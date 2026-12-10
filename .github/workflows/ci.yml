@@ -24,7 +24,12 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e .[dev]
+          # Deterministic test environment: exact pins from the last
+          # reviewed dependency set (ci/constraints.txt). Drift against
+          # LATEST belongs to the scheduled dep-canary workflow, never
+          # here -- a feature PR must never go red because a weekend
+          # release happened somewhere upstream.
+          pip install -e .[dev] -c ci/constraints.txt
 
       - name: Run tests
         run: python -m pytest -q --durations=20
@@ -79,10 +84,13 @@ jobs:
       - name: Install core Python deps into FreeCAD's interpreter
         run: |
           # AppRun launches the bundled interpreter with PYTHONHOME and the
-          # SSL certs set. numpy/scipy/shapely ship with the AppImage; the
-          # rest are added. manifold3d enables the deviation-correction case.
+          # SSL certs set. numpy/scipy/shapely ship with the AppImage and
+          # are ABI-matched to this FreeCAD build -- never installed,
+          # never upgraded. The rest are added, pinned like ci/constraints
+          # .txt: the smoke environment is deterministic, drift is the
+          # canary's job to surface.
           ~/freecad/squashfs-root/AppRun python -m pip install --no-input \
-            numpy scipy trimesh shapely rtree manifold3d
+            trimesh==5.2.3 rtree==1.4.1 manifold3d==4.0.0
 
       - name: Run headless smoke test
         run: |

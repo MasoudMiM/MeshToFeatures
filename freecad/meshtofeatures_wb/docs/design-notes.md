@@ -843,6 +843,28 @@ v0.15.6 (lateral pads):
    file gate) + a real Part.read volume round-trip (<0.1%) of a rebuilt
    body in the FreeCAD smoke test.
 
+   56. **Dependency drift doctrine.** An unpinned CI is a bomb with a
+   weekend fuse: on 2026-12-10 the matrix had silently swallowed trimesh
+   5.2.3 + manifold3d 4.0.0 (and numpy 2.6.0rc1, a RELEASE CANDIDATE),
+   and the first thing drift did was surface as a failure on an
+   unrelated PR -- one OUR test pinned (absolute segment count follows
+   region-growing internals), one PRE-EXISTING test pinned the boolean
+   engine's debris habit (manifold3d 4.0 stopped leaving debris; the
+   product contract was strictly better). The rule that came out of it:
+   PR CI is DETERMINISTIC -- the exact reviewed set lives in
+   `ci/constraints.txt` (per-leg pins: wheels are interpreter-specific),
+   applied via `pip install -c` in both the test matrix and the smoke
+   job (FreeCAD's bundled numpy/scipy/shapely are ABI-matched -- never
+   upgraded). Drift is tested ON PURPOSE, never accidentally: the
+   scheduled `dep-canary` workflow runs headless + smoke against latest
+   weekly; when it goes red, triage first (product regression = fix now,
+   over-pinned test = re-specify its contract), THEN re-pin constraints
+   from the canary's own `pip list` output. pyproject bounds cap at
+   next-major only -- they guard users, they do not pin them. Tests
+   themselves must pin BEHAVIOUR CONTRACTS, not library internals:
+   storm-vs-clean RATIO not absolute counts; watertight-single-manifold
+   + volume not components_found >= 2.
+
 ## Run tests
 
 ```
