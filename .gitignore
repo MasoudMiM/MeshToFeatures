@@ -8,4 +8,5 @@ build/
 .vscode/
 .idea/
 *.FCStd.bak
+.kilo/
 freecad/meshtofeatures_wb/docs/dev-history.md

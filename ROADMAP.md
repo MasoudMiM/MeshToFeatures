@@ -147,15 +147,21 @@ Status: implemented and released (v0.20.0).
 
 ## Quick wins (any time, small branches)
 
-- **Adoption content**: a short demo video, a before/after gallery, and a
-  FreeCAD forum thread. The addon pulls ~500 installs/month from the
-  official index; discoverability is the current constraint.
+- **Adoption content**: a short demo video and a before/after gallery
+  for the README. The forum thread was skipped (owner decision,
+  2026-12-10); v0.20.0 was released to the addon index instead as the
+  discoverability event. Field feedback is still what unlocks the
+  deferred scan-calibration work — bug reports with offending STLs
+  are solicited via the README and release notes.
 
 ## Done quick wins
 
 - **One-click STEP export** — landed as `feature/step-export`
   (`Export as STEP…`, design note 55): body and/or corrected shape to
   one STEP file, with a headless-tested selection/naming/write gate.
+- **Dependency hygiene** — landed as `infra/dep-hygiene` (design note
+  56): deterministic PR CI (`ci/constraints.txt`), scheduled
+  dependency canary, next-major pyproject caps.
 
 ## Deferred (with reasons)
 
