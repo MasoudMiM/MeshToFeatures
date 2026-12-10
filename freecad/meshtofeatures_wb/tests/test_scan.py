@@ -48,6 +48,7 @@ def _scan(seed: int = 7, max_edge: float = 8.0) -> trimesh.Trimesh:
         scale=SIGMA, size=verts.shape), faces=out.faces, process=False)
 
 
+CLEAN_DENSE = PLATE.copy().subdivide_to_size(max_edge=8.0)
 SCAN = _scan()
 SMOOTHED = smooth_scan(SCAN)
 SCAN_REP = reconstruct(SCAN)
@@ -161,11 +162,16 @@ class TestScanProfileWiring:
         rep = reconstruct(PLATE, scan="off")
         assert not rep.scan_applied and rep.noise_sigma is None
         # (2) legacy behaviour on the scan IS the fragment storm: region
-        # growing alone (before any fitting) shatters it
+        # growing alone (before any fitting) shatters it -- pinned as the
+        # ratio against the SAME tessellation without noise, because the
+        # absolute fragment count follows trimesh's region-growing
+        # internals (measured: clean 15 vs storm 169x..206x across
+        # trimesh 5.0/5.2; the clean baseline is version-stable)
         from freecad.meshtofeatures_wb.core.segmentation import (
             adaptive_angle_threshold, segment_mesh)
+        clean = segment_mesh(CLEAN_DENSE, adaptive_angle_threshold(CLEAN_DENSE))
         segs = segment_mesh(SCAN, adaptive_angle_threshold(SCAN))
-        assert len(segs) > 3000
+        assert len(segs) >= 20 * len(clean)
 
     def test_manual_on_activates_below_the_face_floor(self):
         assert len(PLATE.faces) < MIN_SCAN_FACES
