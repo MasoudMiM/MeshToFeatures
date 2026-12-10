@@ -124,6 +124,27 @@ emitted.
 
 Status: not started.
 
+## Phase 5 — Scan hardening (`feature/scan-hardening`)
+
+Scanned STLs currently shatter region growing (facet-normal tilt is
+O(sigma/edge)) and the acceptance ladder then force-labels impostors,
+because `accept_rms`'s chord-sag floor is 8-30x the noise scale there.
+This phase makes the RECOGNITION layer sane on scans: bilateral denoise
+with edge preservation, a local-plane-fitting noise estimator, and
+tolerances re-derived from the measured sigma (design notes #54). It
+deliberately stops short of promising feature-level parametric recovery
+from scans -- hole/patch association and the fillet rule need a second
+calibration pass over noisy inventories; until then the rebuild path is
+labelled best-effort.
+
+Exit criteria (met): a 31k-face plate at 0.1%-diag noise reconstructs in
+seconds with honest coverage and sigma in the report instead of a
+9631-segment stall; clean prismatic corpus output is bit-identical
+(scan profile never activates on it); curved-CAD dense tessellations
+(96-section torus boss) are never mislabelled as scans.
+
+Status: implemented (v0.20.0 pending release).
+
 ## Quick wins (any time, small branches)
 
 - **One-click STEP export** of the rebuilt body (the common "I need the
@@ -134,10 +155,11 @@ Status: not started.
 
 ## Deferred (with reasons)
 
-- **Noisy 3D-scan meshes.** Explicitly out of scope for the prismatic
-  target; the conditioning and snapping tolerances assume
-  CAD-exported tessellations. Revisit only after the prismatic core is
-  rock-solid and real scan feedback exists.
+- **Feature-level parametric recovery from noisy 3D scans.** The
+  recognition layer handles scans since Phase 5 (denoise + noise-scaled
+  tolerances); turning a noisy surface inventory into trustworthy
+  feature trees (hole/patch association, the fillet rule) needs real
+  scan feedback before its calibration can be trusted.
 - **Multi-axis / revolve / swept parts.** An architectural leap beyond
   the single-frame prismatic model; the terrace/step machinery is
   frame-axis-specific.

@@ -76,6 +76,11 @@ def result_lines(res: dict) -> list[str]:
              f"({', '.join(sorted(set(report.kinds()))) or 'none'}), "
              f"{len(report.unrecognized)} unrecognized, "
              f"coverage {report.coverage:.1%}"]
+    if getattr(report, "scan_applied", False):
+        lines.append(f"scan profile engaged: noise sigma "
+                     f"{report.noise_sigma:.4g}, denoised, tolerances "
+                     f"noise-scaled (parametric rebuild from scans is "
+                     f"best-effort)")
     in_pattern = {id(m) for p in pats.patterns for m in p.members}
     lines += [f"PATTERN: {p.description}" for p in pats.patterns]
     lines += [f"FEATURE: {f.description}" for f in feats.features

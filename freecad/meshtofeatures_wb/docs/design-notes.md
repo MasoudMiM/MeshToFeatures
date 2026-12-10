@@ -752,6 +752,71 @@ v0.15.6 (lateral pads):
       merge is "worst outcome per KEY", so the key is the unit of the
       claim — keep sub-feature events on sub-feature keys).
 
+   54. **The scan profile (Tier A): noise-aware conditioning.** Probed the
+       failure doctrine end-to-end before writing code: a
+       0.1%-diag-vertex-noise 31k-face plate (corpus-style, 4xO8 holes +
+       pocket) hits the pipeline's two scan walls. (a) Dihedral region growing
+   SHATTERS: facet-normal tilt is O(sigma/edge), so with sigma at the face
+   size the merge threshold cuts almost nothing -- 9631 segments, a 430 s
+   run, meaningless coverage. (b) The tolerance ladder then MISLABELS:
+   `accept_rms`'s 1e-2-diag floor exists to forgive chord sag on coarse
+   CAD tessellations, but on a scan it is 8-30x the noise scale, so
+   compromise models (r=12 "cylinders" and 46-deg "cones" over hole-rim
+   noise bands -- the note-45 impostor family) sail through, and
+   `suspicious` (vertex_rms > 20*fit_tol) never fires because both sides
+   scale with noise. Fixes, in `core/scan.py` + `reconstruct(scan=...)`:
+   bilateral Laplacian smoothing (normal-agreement weights
+   exp(-(dn/tau)^2), tau=2*median dn -- a flat face is a fixed point,
+   cross-edge pull is exponentially suppressed, so noise dies and 90-deg
+   edges live), then ALL scan tolerances re-derived from sigma measured
+   AFTER smoothing (fit_tolerance=max(cad, 4 sigma), accept_rms=6 sigma
+   with NO diag floor -- a fine scan has no chord sag to forgive --,
+   min_faces=10: under-10-face segments carry no overdetermined evidence
+   under noise). The estimator: kNN-12 local plane fit, median over
+   samples of the per-vertex mean |offset|, corrected by 1/sqrt(1-3/k) --
+   median because a scan's whole vertex population sits in the noise mode
+   while a clean part puts only curved-region vertices in a positive mode;
+   it UNDER-reads scans ~15% (plane fits absorb noise), which the 4/6
+   multipliers turn into margin. Hard-won negatives: (i) the two-scale
+   ratio test sigma(24NN)/sigma(12NN) -- curvature sag grows with
+   neighborhood spread, noise does not -- FAILED: the noise mode's own
+   spread variation reaches ratio ~2 on real scans while coarse-facet
+   curvature sits at ~1.1, so the test approves coarse curvature and
+   vetoes noise; (ii) threshold-raising is NOT the lever on a raw noisy
+   mesh (its dihedral distribution has no mode under any threshold --
+   adaptive_angle_threshold correctly returns default); (iii) deeper
+    smoothing trades impostors for shrinkage. Activation is the conjunction
+    face-count >= 5000 AND sigma_raw >= 3e-4*diag AND the SMOOTHING-RESPONSE
+    GATE (a second sigma estimate on the smoothed probe mesh must satisfy
+    sigma_after <= 0.85*sigma_raw): clean planar-dominated CAD measures
+    sigma exactly 0, and coarse-faceted curved-CAD false positives (an
+    8-section cylinder) live far below the face-count floor -- but the
+    floor+pair alone still false-positived on a 96-section torus boss,
+    whose dense fine tessellation of tight curvature puts sigma AT its
+    chord sag past both gates (measured 0.022 on a 14k-face fixture).
+    Two more positional discriminators failed on it (dn/span small-vs-large
+    span ratio: slivers contaminate both classes; curvature lower bound:
+    noise smooths the dn distribution, inverting the test). What separates
+    is the operator itself: one bilateral iteration removes a third of
+    vertex noise (measured 0.63x) but attacks true curvature negligibly
+    in one pass (torus 1.04x) -- so the gate probes by denoising. The
+    profile defaults to ONE smoothing
+    iteration and measures sigma after it: the doctrine is self-calibrating
+    -- if one iteration leaves residual noise, tolerances widen with it.
+   Scope boundary, stated honestly (design line): the scan profile
+   guarantees the RECOGNITION layer behaves sanely on scans (no stall, no
+   impostor storm, honest coverage, sigma in the report). It does NOT yet
+   promise feature-level parametric recovery from scans -- hole/patch
+   association and the fillet rule need a second calibration pass over
+   noisy inventories (the probe shows spurious fillets r5..r38 from
+   surviving rim bands); until then the rebuild path prints a
+    best-effort warning. Verification: `test_scan.py` pins the activation
+    doctrine from both sides (including the 96-section torus boss fixture
+    staying scan_applied=False), the 9631-vs-hundreds fragment-storm contrast,
+    the estimator band (0.5..1.1 sigma), edge preservation, and clean-mesh
+    fixed-point; the corpus stays scan_applied=False (clean sigma is
+    exactly 0).
+
 ## Run tests
 
 ```

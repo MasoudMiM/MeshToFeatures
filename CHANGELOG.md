@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.20.0 — 2026-12-09
+
+### Added
+
+- **Scan hardening: the recognition layer now copes with noisy 3D-scan
+  meshes (Phase 5).** Until this release a scanned STL left the pipeline
+  in two failure modes: dihedral region growing shattered (facet-normal
+  tilt is O(sigma/edge), so a 31k-face plate at 0.1%-diag noise produced
+  a 9631-segment stall), and the tolerance ladder force-labelled
+  impostors because `accept_rms`'s chord-sag floor — designed to forgive
+  coarse CAD tessellations — is 8-30x the noise scale on a scan. New
+  `core/scan.py`: a local-plane-fitting noise estimator (kNN-12 plane
+  fit, median of per-vertex mean |offset|, bias-corrected; measures 0 on
+  clean planar-dominated CAD, ~15% under on scans) and one edge-preserving
+  bilateral Laplacian smoothing iteration (normal-agreement weights —
+  flat faces relax in plane, 90-deg edges live). `reconstruct()` gained a
+  `scan="auto" | True | "off"` parameter; the scan profile activates only
+  when all three gates agree the mesh is scanned: face count >= 5000,
+  measured sigma >= 3e-4 * diagonal, and the smoothing-response gate —
+  sigma must fall by >= 0.85x under the smoothing probe, which vertex
+  noise does and tessellation sag from dense fine tessellation of curved
+  surfaces (a 96-section torus boss) does not. When active it raises
+  (never lowers) `fit_tolerance` to 4 sigma, derives `accept_rms` from
+  6 sigma with no diagonal floor, and raises `min_faces` to 10; the
+  report gained `noise_sigma` and `scan_applied`, surfaced in the
+  Print-view and the rebuild warning. Scope boundary, stated honestly:
+  this guarantees sane RECOGNITION on scans (no stall, no impostor storm,
+  honest coverage); feature-level parametric recovery from scans is
+  still best-effort and the rebuild path says so. Design notes #54.
+
+### Verification
+
+- Headless suite: 614 passed, 1 xfailed (Python 3.10/3.11/3.12); 16 new
+  tests in `test_scan.py` (activation from both sides, the 9631-vs-168
+  fragment-storm contrast, estimator band 0.5..1.1 sigma, edge and
+  planarity preservation, the torus-boss false-positive guard).
+- FreeCAD 1.1.4 headless: full smoke test ALL CHECKS PASSED; a scan
+  (10k-face plate, 0.1%-diag noise) reconstructs in seconds with the
+  profile active, sigma 0.084 -> 0.053, 168 segments.
+- Clean corpus output unchanged: the profile never activates on the
+  prismatic test corpus (sigma exactly 0).
+
 ## 0.19.1 — 2026-12-05
 
 ### Fixed
