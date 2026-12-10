@@ -178,10 +178,13 @@ modules for the whole session).
      the recognized surfaces.
    - **Reconstruct surfaces (snapped)** — recognition + snapping only,
      with the audit trail in the Report view.
-   - **Reconstruct surfaces (raw fits)** — recognition without snapping,
-     for comparing against the snapped result.
-   - **MeshToFeatures panel…** — task panel with options and progress.
-4. Watch the **Report view** (View → Panels → Report view): it lists
+    - **Reconstruct surfaces (raw fits)** — recognition without snapping,
+      for comparing against the snapped result.
+    - **MeshToFeatures panel…** — task panel with options and progress.
+4. Select the `Rebuilt_<name>` body (and/or its mesh-accurate
+   `*_Corrected` shape) and run **Export as STEP…** for the
+   one-click STEP file.
+5. Watch the **Report view** (View → Panels → Report view): it lists
    every recognized pattern/feature, every snap decision, and — at the
    end of a rebuild — the per-feature deviation report (status + measured
    deviation for every planned feature, and the overall volume ratios).
@@ -191,9 +194,11 @@ modules for the whole session).
 ```
 freecad/meshtofeatures_wb/   the FreeCAD workbench: commands, task
                              panel, and the PartDesign executor
-  core/                      geometry core (FreeCAD-free: numpy/scipy/
-                              trimesh/shapely) — fitting, segmentation,
-                              snapping, feature detection, build planning
+   core/                      geometry core (FreeCAD-free: numpy/scipy/
+                               trimesh/shapely) — fitting, segmentation,
+                               snapping, feature detection, build planning
+   export.py                  STEP-export policy (selection, naming,
+                               write gate — FreeCAD-free)
   scripts/                   headless diagnostics (probe + smoke test)
   tests/                     pytest suite (500+ tests, runs without FreeCAD)
   docs/                      design notes + verification guide

@@ -171,6 +171,28 @@ check("rebuilt washer body volume within 1%", ok,
       f"{body.Shape.Volume:.2f} vs {expected_vol:.2f}")
 check("rebuilt body shape is valid", body.Shape.isValid())
 
+# --- STEP export of the rebuilt deliverable (quick win) ---------------------
+from freecad.meshtofeatures_wb import export as mtf_export  # noqa: E402
+_step_path = os.path.join(tempfile.gettempdir(), "mtf_smoke_rebuilt.step")
+check("export selection: the rebuilt body is exportable",
+      mtf_export.select_exportable([body]) == [body])
+check("export filename: safe default derived from the label",
+      mtf_export.step_filename(body.Label) == "RebuiltWasher.step")
+try:
+    if os.path.exists(_step_path):
+        os.remove(_step_path)
+    mtf_export.export_step([body], _step_path)
+    _shp = Part.read(_step_path)
+    _ok = abs(_shp.Volume - body.Shape.Volume) / body.Shape.Volume < 1e-3
+    check("STEP round-trip: volume within 0.1%", _ok,
+          f"{_shp.Volume:.2f} vs {body.Shape.Volume:.2f}")
+    check("STEP round-trip: valid shape", _shp.isValid())
+except Exception as _exc:  # noqa: BLE001
+    check("STEP export runs", False, str(_exc))
+finally:
+    if os.path.exists(_step_path):
+        os.remove(_step_path)
+
 # --- PartDesign Hole feature (counterbored plate) ---------------------------
 cb_solid = Part.makeBox(40, 30, 5, App.Vector(-20, -15, 0)) \
     .cut(Part.makeCylinder(4.0, 50, App.Vector(0, 0, -20))) \

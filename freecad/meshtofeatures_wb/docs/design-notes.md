@@ -816,6 +816,32 @@ v0.15.6 (lateral pads):
     the estimator band (0.5..1.1 sigma), edge preservation, and clean-mesh
     fixed-point; the corpus stays scan_applied=False (clean sigma is
     exactly 0).
+   55. STEP EXPORT (quick win): the addon index says people search for
+   the OUTPUT format -- a bare STL->STEP converter (STL2CAD) gathered
+   installs within days of listing -- and "I need the STEP" is the last
+   mile of every reverse-engineering workflow. New top-level `export.py`
+   (NOT core/: this is I/O policy, not analytic science) keeps the three
+   decisions out of the GUI command so they are headless-testable:
+   (a) EXPORTABLE_TYPES = PartDesign::Body + Part::Feature -- the
+   parametric deliverable plus the mesh-accurate *_Corrected shapes;
+   selection order preserved, filtered by TypeId only, so the module
+   never imports FreeCAD; (b) step_filename sanitizes a label to one
+   safe .step name (hostile runs -> single underscore, ends trimmed,
+   unicode letters survive -- "..." and "" -> mesh.step; path traversal
+   cannot survive because "/" is not in [A-Za-z0-9_.-]); (c) export_step
+   is a thin gate over Part.export that makedirs the parent and REFUSES
+   success on a missing/empty output file -- a silently-empty STEP is the
+   failure mode a trust-first workbench must not ship. The command
+   (Export as STEP...) exports ALL selected deliverables into ONE file
+   (Part.export semantics); GUI-only, QFileDialog prefilled with
+   doc-dir/filename-from-first-label, and appends .step when the user
+   types a bare name. The exportable-body-vs-corrected-shape choice is
+   deliberately left to selection, not to heuristics: the body is the
+   parametric deliverable, the corrected feature the mesh-accurate one,
+   and the user knows which one they picked. Verification:
+   `test_export.py` (11 pure unit tests: selection, naming, the empty-
+   file gate) + a real Part.read volume round-trip (<0.1%) of a rebuilt
+   body in the FreeCAD smoke test.
 
 ## Run tests
 
