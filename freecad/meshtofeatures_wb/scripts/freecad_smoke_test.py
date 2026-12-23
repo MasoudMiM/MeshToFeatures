@@ -35,12 +35,11 @@ ADDON_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.
 if ADDON_ROOT not in sys.path:
     sys.path.insert(0, ADDON_ROOT)
 
-import pkgutil  # noqa: E402
-import freecad  # noqa: E402  (FreeCAD's own, or ours -- both pkgutil-style)
-freecad.__path__ = pkgutil.extend_path(freecad.__path__, "freecad")
-
 import FreeCAD as App  # noqa: E402
 import Part  # noqa: E402
+import pkgutil  # noqa: E402
+import freecad  # noqa: E402
+freecad.__path__ = pkgutil.extend_path(freecad.__path__, "freecad")
 
 fails = []
 
@@ -71,10 +70,10 @@ except ImportError as exc:
 # submodules must remain importable AFTER our addon's freecad/ dir is on the
 # path (this is what broke STL import in v0.3.0)
 try:
-    from freecad import module_io  # noqa: F401
-    check("freecad namespace merges (module_io importable)", True)
+    from freecad import app, module_io  # noqa: F401
+    check("freecad package merges (app and module_io importable)", True)
 except ImportError as exc:
-    check("freecad namespace merges (module_io importable)", False, str(exc))
+    check("freecad package merges (app and module_io importable)", False, str(exc))
 
 try:
     from freecad.meshtofeatures_wb.core.pipeline import reconstruct  # noqa: E402

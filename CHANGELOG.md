@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.20.1 — 2026-12-23
+
+### Fixed
+
+- **FreeCAD namespace shadowing (issue #21).** Removed the add-on's
+  `freecad/__init__.py` so FreeCAD's own `freecad` package remains
+  authoritative and `freecad.app`/`module_io` stay importable. Enabled
+  setuptools namespace discovery and updated the namespace regression and
+  FreeCAD smoke checks.
+
+### Verification
+
+- Real FreeCAD 1.1.3 A/B probe reproduced the reported import error with
+  the old initializer and passed with the fix; full FreeCAD smoke passed
+  (125 checks), and the GUI registered `MeshToFeaturesWorkbench` plus all
+  five commands.
+- Headless suite: 625 passed, 1 xfailed.
+
 ## 0.20.0 — 2026-12-10
 
 ### Added
